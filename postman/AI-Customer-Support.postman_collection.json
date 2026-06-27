@@ -1,0 +1,445 @@
+{
+	"info": {
+		"_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+		"name": "AI Customer Support - E-commerce",
+		"description": "REST API collection for the AI Customer Support Agent.\n\n**Setup:**\n1. Import the environment file `AI-Customer-Support.postman_environment.json`\n2. Start the app (`./gradlew bootRun`) with Postgres, Redis, and `GEMINI_API_KEY` set\n3. Run **Login (Demo User)** to auto-save the JWT token\n4. Use protected endpoints (Orders, Chat)\n\n**Demo user:** demo@shop.com / password",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Auth",
+			"item": [
+				{
+					"name": "Register",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    const json = pm.response.json();",
+									"    pm.environment.set('jwt_token', json.token);",
+									"    pm.environment.set('user_email', json.email);",
+									"    pm.test('Token saved to environment', () => pm.expect(json.token).to.be.a('string'));",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"newuser@shop.com\",\n  \"password\": \"password123\",\n  \"fullName\": \"New User\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/register",
+							"host": ["{{base_url}}"],
+							"path": ["api", "register"]
+						},
+						"description": "Create a new customer account. Returns JWT token on success (201)."
+					},
+					"response": []
+				},
+				{
+					"name": "Login (Demo User)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    const json = pm.response.json();",
+									"    pm.environment.set('jwt_token', json.token);",
+									"    pm.environment.set('user_email', json.email);",
+									"    pm.test('Login successful', () => pm.response.to.have.status(200));",
+									"    pm.test('Token saved', () => pm.expect(json.token).to.be.a('string'));",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"demo@shop.com\",\n  \"password\": \"password\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/login",
+							"host": ["{{base_url}}"],
+							"path": ["api", "login"]
+						},
+						"description": "Login with seeded demo user. Token is auto-saved to `jwt_token` environment variable."
+					},
+					"response": []
+				}
+			],
+			"description": "Public authentication endpoints"
+		},
+		{
+			"name": "Orders",
+			"item": [
+				{
+					"name": "List My Orders",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/orders",
+							"host": ["{{base_url}}"],
+							"path": ["api", "orders"]
+						},
+						"description": "Returns all orders for the authenticated user."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Order by ID",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/orders/{{order_id}}",
+							"host": ["{{base_url}}"],
+							"path": ["api", "orders", "{{order_id}}"]
+						},
+						"description": "Returns order details. Returns 403 if the order belongs to another user."
+					},
+					"response": []
+				}
+			],
+			"description": "Protected order endpoints (JWT required)"
+		},
+		{
+			"name": "Products",
+			"item": [
+				{
+					"name": "List All Products",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/products",
+							"host": ["{{base_url}}"],
+							"path": ["api", "products"]
+						},
+						"description": "Public endpoint. Returns full product catalog."
+					},
+					"response": []
+				},
+				{
+					"name": "Search Products (Laptops under 70000)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/products?category=laptop&maxPrice=70000",
+							"host": ["{{base_url}}"],
+							"path": ["api", "products"],
+							"query": [
+								{
+									"key": "category",
+									"value": "laptop"
+								},
+								{
+									"key": "maxPrice",
+									"value": "70000"
+								}
+							]
+						},
+						"description": "Filter products by category and max price (INR)."
+					},
+					"response": []
+				}
+			],
+			"description": "Public product catalog endpoints"
+		},
+		{
+			"name": "FAQ",
+			"item": [
+				{
+					"name": "List All FAQs",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/faq",
+							"host": ["{{base_url}}"],
+							"path": ["api", "faq"]
+						},
+						"description": "Public endpoint. Returns all FAQ entries."
+					},
+					"response": []
+				},
+				{
+					"name": "List FAQs by Category (returns)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/faq?category=returns",
+							"host": ["{{base_url}}"],
+							"path": ["api", "faq"],
+							"query": [
+								{
+									"key": "category",
+									"value": "returns"
+								}
+							]
+						},
+						"description": "Filter FAQs by category: returns, refunds, shipping, products."
+					},
+					"response": []
+				}
+			],
+			"description": "Public FAQ endpoints"
+		},
+		{
+			"name": "AI Chat",
+			"item": [
+				{
+					"name": "Chat - Where is my order?",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"message\": \"Where is my order?\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/chat",
+							"host": ["{{base_url}}"],
+							"path": ["api", "chat"]
+						},
+						"description": "Ask the AI support agent about order status. Requires JWT."
+					},
+					"response": []
+				},
+				{
+					"name": "Chat - Return my shoes",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"message\": \"I want to return my shoes.\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/chat",
+							"host": ["{{base_url}}"],
+							"path": ["api", "chat"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Chat - Refund timeline",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"message\": \"When will my refund arrive?\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/chat",
+							"host": ["{{base_url}}"],
+							"path": ["api", "chat"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Chat - Recommend laptop",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"message\": \"Recommend a laptop under ₹70,000.\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/chat",
+							"host": ["{{base_url}}"],
+							"path": ["api", "chat"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Chat - Custom Message",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"message\": \"{{chat_message}}\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/chat",
+							"host": ["{{base_url}}"],
+							"path": ["api", "chat"]
+						},
+						"description": "Send any custom message via the `chat_message` environment variable."
+					},
+					"response": []
+				}
+			],
+			"description": "AI support chat powered by Gemini + LangChain4j. JWT required."
+		}
+	],
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{jwt_token}}",
+				"type": "string"
+			}
+		]
+	},
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [""]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [""]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8080"
+		},
+		{
+			"key": "jwt_token",
+			"value": ""
+		},
+		{
+			"key": "order_id",
+			"value": "1"
+		},
+		{
+			"key": "chat_message",
+			"value": "Hello, I need help with my order."
+		}
+	]
+}

@@ -1,0 +1,16 @@
+HELP.md
+.gradle
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+bin/
+out/
+.idea
+*.iws
+*.iml
+*.ipr
+*.class
+*.log
+.env
+.DS_Store
